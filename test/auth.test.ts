@@ -159,4 +159,10 @@ describe('requireInternalSecret', () => {
     process.env.INTERNAL_SECRET = 'shh';
     expect((await get('/internal')).statusCode).toBe(403);
   });
+
+  it('rejects every request when the secret is not configured', async () => {
+    expect((await get('/internal')).statusCode).toBe(403);
+    expect((await get('/internal', { 'x-internal-secret': '' })).statusCode).toBe(403);
+    expect(handlerCalls).toBe(0);
+  });
 });
