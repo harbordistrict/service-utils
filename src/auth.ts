@@ -1,4 +1,5 @@
 import type { FastifyRequest, FastifyReply } from 'fastify';
+import { timingSafeEqual } from 'node:crypto';
 import type { OrgRole } from '@harbor/shared';
 
 export interface JwtUser {
@@ -72,8 +73,15 @@ export async function requireInternalSecret(
   request: FastifyRequest,
   reply: FastifyReply
 ): Promise<void> {
-  const secret = request.headers['x-internal-secret'];
-  if (secret !== process.env.INTERNAL_SECRET) {
+  const expected = process.env.INTERNAL_SECRET;
+  const provided = request.headers['x-internal-secret'];
+  if (!expected || typeof provided !== 'string' || !secretsMatch(provided, expected)) {
     reply.status(403).send({ error: 'Forbidden' });
   }
+}
+
+function secretsMatch(a: string, b: string): boolean {
+  const bufA = Buffer.from(a);
+  const bufB = Buffer.from(b);
+  return bufA.length === bufB.length && timingSafeEqual(bufA, bufB);
 }
